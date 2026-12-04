@@ -55,6 +55,37 @@ Never use seed/paraphrase tasks (CoolSpots) as examples. Details: `fewshot_examp
 `metrics/` generates paraphrases of a seed task, runs every variant on them, executes and grades the
 resulting graphs and builds the reports; see [metrics/README.md](metrics/README.md).
 
+## Planned: other LLM providers (not built)
+
+Today the agent's model is fixed in `LangGraph/src/llm/workflow.py`: Claude Haiku 5.5 through
+`ChatAnthropic`, with the service's own Anthropic key. A plan from 2026-12-04 would change that in
+two ways. Nothing of it is built yet.
+
+- **The default model by configuration**: `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL` and
+  `LLM_API_KEY`, falling back to the `ANTHROPIC_*` settings, so today's setup keeps working. The
+  providers are built in one module, `LangGraph/src/llm/providers.py`:
+  - `anthropic`;
+  - `openai`;
+  - `custom`: any OpenAI-compatible endpoint, such as a self-hosted vLLM or a third-party provider;
+  - `ollama`.
+- **A model per request**: an optional `llm` object (`provider`, `model`, `base_url`, `api_key`) in
+  `POST /api/chat`, so a calling organisation can bring its own endpoint and key.
+  - Only that model answers the turn; there is no fallback to the default.
+  - It is off unless enabled, and accepted only with `LANGGRAPH_API_TOKEN` set.
+  - It is not offered on `GET /api/stream`, where the key would end up in the URL.
+
+Both would be additive changes to the HTTP API in [LangGraph/README.md](LangGraph/README.md). Until
+they exist, a request with `llm` gets `422` (unknown field). The catalog's embeddings stay with the
+service's Ollama either way.
+
+Still open:
+- which endpoints a request may name;
+- whether Ollama is called through its own API or its OpenAI-compatible one;
+- whether `llm` can be combined with `thread_id`;
+- whether the key goes in the body or in a header;
+- which status codes provider errors get;
+- which further options a request may set.
+
 ## Open questions (from the early design notes)
 
 - Data sources as a node type: open endpoints (e.g. satellite data), Hypertegrity endpoints,
