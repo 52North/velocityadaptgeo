@@ -222,11 +222,22 @@ Decide whether a candidate performs the searched capability, and if so how to wi
 
     wiring_error = None
     if decision.connect_from_node:
-        connect_args = {"source": decision.connect_from_node, "target": new_node_id}
-        if decision.connect_from_output:
-            connect_args["source_output"] = decision.connect_from_output
-        if decision.connect_to_input:
-            connect_args["target_input"] = decision.connect_to_input
+        if not decision.connect_from_output:
+            wiring_error = "Missing source output port in connection decision"
+        elif not decision.connect_to_input:
+            wiring_error = "Missing target input port in connection decision"
+        else:
+            connect_args = {
+                "source": decision.connect_from_node,
+                "target": new_node_id,
+                "source_output": decision.connect_from_output,
+                "target_input": decision.connect_to_input,
+            }
+        try:
+            new_graph = builder.connect(new_graph, **connect_args)
+        except (ValueError, TypeError) as exc:
+            wiring_error = str(exc)
+
         try:
             new_graph = apply_build_op(new_graph, "connect", connect_args)
         except (ValueError, TypeError) as exc:

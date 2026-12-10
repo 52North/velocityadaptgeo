@@ -61,41 +61,60 @@ def remove_node(graph: dict, node_id: str) -> dict:
     return {"nodes": nodes, "edges": edges}
 
 
-def connect(graph: dict, source: str, target: str, source_output: str = "default", target_input: str = "default") -> dict:
-    """Add an edge between two nodes that must both already exist.
 
-    Unknown endpoints are rejected rather than written, since a dangling edge makes the
-    whole graph invalid and the id is typically an LLM's near-miss on a real node id.
-    """
-    node_ids = {n.get("id") for n in graph.get("nodes", [])}
-    for role, node_id in (("source", source), ("target", target)):
-        if node_id not in node_ids:
-            raise ValueError(
-                f"Cannot connect: {role} '{node_id}' is not a node in the graph. "
-                f"Known nodes: {sorted(i for i in node_ids if i)}"
-            )
+def connect(graph, source, target, source_output="default", target_input="default"):
+    """Connect two nodes using declared output and input ports."""
+    node_by_id = {n["id"]: n for n in graph["nodes"]}
 
+    if source not in node_by_id:
+        raise ValueError(f"Source node '{source}' not found")
+    if target not in node_by_id:
+        raise ValueError(f"Target node '{target}' not found")
     if source == target:
-        raise ValueError(f"Cannot connect: '{source}' cannot feed itself.")
+        raise ValueError("Cannot connect a node to itself")
 
-    # An input carries exactly one value, so a second edge into it replaces the first
-    # rather than joining it: `src.execution.runner._resolve_inputs` would otherwise
-    # silently keep whichever of the two happened to be listed last.
-    edges = [
-        e for e in graph.get("edges", [])
-        if not (e.get("target") == target and (e.get("target_input") or "default") == target_input)
-    ]
-    edges.append({
+    source_node = node_by_id[source]
+    target_node = node_by_id[target]
+
+    source_outputs = source_node.get("outputs", [])
+    target_inputs = target_node.get("inputs", [])
+
+    if source_outputs and source_output not in source_outputs:
+        raise ValueError(
+            f"Output '{source_output}' not found on node '{source}'. "
+            f"Available outputs: {source_outputs}"
+        )
+
+    if target_inputs and target_input not in target_inputs:
+        raise ValueError(
+            f"Input '{target_input}' not found on node '{target}'. "
+            f"Available inputs: {target_inputs}"
+        )
+
+    new_edge = {
         "source": source,
-        "target": target,
         "source_output": source_output,
+        "target": target,
         "target_input": target_input,
-    })
+    }
 
-    wired = {"nodes": graph.get("nodes", []), "edges": edges}
-    if cycle := find_cycle(wired):
-        raise ValueError(f"Cannot connect: that would create a cycle through {', '.join(cycle)}.")
-    return wired
+    # Replace an existing edge connected to the same target input.
+    graph["edges"] = [
+        edge for edge in graph["edges"]
+        if not (
+            edge["target"] == target
+            and edge.get("target_input", "default") == target_input
+        )
+    ]
+
+    graph["edges"].append(new_edge)
+
+    if find_cycle(graph):
+        graph["edges"].pop()
+        raise ValueError("Connection would create a cycle")
+
+    return graph
+
 
 
 def disconnect(graph: dict, source: str, target: str, source_output: str = "default", target_input: str = "default") -> dict:
