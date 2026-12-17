@@ -5,6 +5,6 @@ description = "MCP server exposing OGC API processes as tools"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fastmcp==3.0.0b2",
+    "fastmcp>=3.2.0,<4",
     "httpx>=0.28.1",
 ]
