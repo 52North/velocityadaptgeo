@@ -89,13 +89,13 @@ Output schema:
   "next_action": "search" | "build" | "validate" | "chat" | "done",
   "step": {
     "name": "short label",
-    "instruction": <string OR object â€” see below>
+    "instruction": <string OR object — see below>
   },
   "reasoning": "Short justification referencing the current graph state."
 }
 
 Instruction format per action:
-- "search":   instruction is a STRING â€” a focused natural-language query.
+- "search":   instruction is a STRING — a focused natural-language query.
               Example: "Find an OGC process that buffers a polygon by a distance in meters."
 - "build":    instruction is an OBJECT with `op` and `args`:
                 {"op": "add_node",         "args": {"process_id": "...", "server_url": "...", "inputs": {}}}
@@ -111,7 +111,7 @@ Instruction format per action:
               "add_top_candidate" needs no process_id/server_url - it deterministically
               adds the #1 ranked result from the most recent search (RECENT CANDIDATE
               PROCESSES below) as a new node.
-- "validate": instruction is a STRING â€” a short justification, e.g. "Verify wiring before finalizing."
+- "validate": instruction is a STRING — a short justification, e.g. "Verify wiring before finalizing."
 - "chat":     "step" may be null; the chat node answers from the conversation directly.
 - "done":     "step" may be null.
 

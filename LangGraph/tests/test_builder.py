@@ -44,3 +44,99 @@ def test_add_node_caps_the_timeout():
         "process_id": "buffer", "server_url": "http://pygeoapi:80/", "config": {"timeout_seconds": 10 ** 9},
     })
     assert graph["nodes"][0]["config"]["timeout_seconds"] == 600
+
+
+def test_connect_accepts_valid_declared_ports():
+    graph = {
+        "nodes": [
+            {
+                "id": "osm_1",
+                "type": "osm-green-areas",
+                "inputs": ["area"],
+                "outputs": ["features", "count"],
+                "config": {},
+            },
+            {
+                "id": "filter_2",
+                "type": "min-area-filter",
+                "inputs": ["features", "minArea"],
+                "outputs": ["features", "count", "removed"],
+                "config": {},
+            },
+        ],
+        "edges": [],
+    }
+
+    result = apply_build_op(graph, "connect", {
+        "source": "osm_1",
+        "target": "filter_2",
+        "source_output": "features",
+        "target_input": "features",
+    })
+
+    assert result["edges"] == [{
+        "source": "osm_1",
+        "source_output": "features",
+        "target": "filter_2",
+        "target_input": "features",
+    }]
+
+
+def test_connect_rejects_invalid_source_output():
+    graph = {
+        "nodes": [
+            {
+                "id": "osm_1",
+                "type": "osm-green-areas",
+                "inputs": ["area"],
+                "outputs": ["features", "count"],
+                "config": {},
+            },
+            {
+                "id": "filter_2",
+                "type": "min-area-filter",
+                "inputs": ["features", "minArea"],
+                "outputs": ["features"],
+                "config": {},
+            },
+        ],
+        "edges": [],
+    }
+
+    with pytest.raises(ValueError, match="Output"):
+        apply_build_op(graph, "connect", {
+            "source": "osm_1",
+            "target": "filter_2",
+            "source_output": "geometry",
+            "target_input": "features",
+        })
+
+
+def test_connect_rejects_invalid_target_input():
+    graph = {
+        "nodes": [
+            {
+                "id": "osm_1",
+                "type": "osm-green-areas",
+                "inputs": ["area"],
+                "outputs": ["features"],
+                "config": {},
+            },
+            {
+                "id": "filter_2",
+                "type": "min-area-filter",
+                "inputs": ["features", "minArea"],
+                "outputs": ["features"],
+                "config": {},
+            },
+        ],
+        "edges": [],
+    }
+
+    with pytest.raises(ValueError, match="Input"):
+        apply_build_op(graph, "connect", {
+            "source": "osm_1",
+            "target": "filter_2",
+            "source_output": "features",
+            "target_input": "geometry",
+        })
